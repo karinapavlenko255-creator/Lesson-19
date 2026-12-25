@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Інтерактивний тренажер: Інвестиції, акції та облігації</title>
+    <!-- Підключення Tailwind CSS для сучасного адаптивного дизайну -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Застосування шрифту Times New Roman на 12 балів (12pt ≈ 16px) */
+        body {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 12pt;
+            line-height: 1.5;
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            min-height: 100vh;
+            color: #102a43;
+        }
+        /* Стилі для плавної анімації вкладок */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.35s ease-in-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Стилі для вибраних елементів у завданні на зіставлення */
+        .match-item {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .match-item:hover:not(.matched) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.08);
+        }
+        .match-item.selected {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.3);
+        }
+        .match-item.matched {
+            border-color: #16a34a;
+            background-color: #f0fdf4;
+            color: #166534;
+            cursor: default;
+            opacity: 0.9;
+        }
+        .match-item.wrong {
+            border-color: #dc2626;
+            background-color: #fef2f2;
+            animation: shake 0.4s ease;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 md:p-8 flex items-center justify-center">
+
+    <!-- Головний контейнер тренажера -->
+    <div class="w-full max-w-4xl bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+        
+        <!-- Шапка тренажера -->
+        <header class="bg-gradient-to-r from-slate-800 via-blue-900 to-slate-800 text-white p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <p class="text-blue-200 uppercase tracking-wider text-xs sm:text-sm mb-1">Домашнє завдання • Інтерактивний тренажер</p>
+                    <h1 class="text-xl sm:text-2xl font-bold">Інвестиції на ринках капіталу: акції та облігації</h1>
+                </div>
+                <!-- Індикатор прогресу -->
+                <div class="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-2 border border-white/20 text-center shrink-0">
+                    <div class="text-xs text-blue-100">Ваш прогрес</div>
+                    <div id="total-score" class="text-lg font-bold">0 / 3 виконано</div>
+                </div>
+            </div>
+            <!-- Смужка прогресу -->
+            <div class="w-full bg-slate-700/60 h-2 rounded-full mt-5 overflow-hidden">
+                <div id="progress-bar" class="bg-emerald-400 h-full w-0 transition-all duration-500 rounded-full"></div>
+            </div>
+        </header>
+
+        <!-- Навігація по завданнях (вкладки) -->
+        <nav class="flex flex-wrap border-b border-slate-200 bg-slate-50">
+            <button onclick="switchTab(1)" id="tab-btn-1" class="flex-1 min-w-[140px] py-3 px-4 font-bold text-center border-b-2 border-blue-600 text-blue-700 bg-white transition-colors">
+                1. Тестовий контроль
+                <span id="badge-1" class="ml-1 text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">○</span>
+            </button>
+            <button onclick="switchTab(2)" id="tab-btn-2" class="flex-1 min-w-[140px] py-3 px-4 font-bold text-center border-b-2 border-transparent text-slate-600 hover:text-blue-700 hover:bg-slate-100 transition-colors">
+                2. Знайди пару
+                <span id="badge-2" class="ml-1 text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">○</span>
+            </button>
+            <button onclick="switchTab(3)" id="tab-btn-3" class="flex-1 min-w-[140px] py-3 px-4 font-bold text-center border-b-2 border-transparent text-slate-600 hover:text-blue-700 hover:bg-slate-100 transition-colors">
+                3. Практична задача
+                <span id="badge-3" class="ml-1 text-xs px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">○</span>
+            </button>
+        </nav>
+
+        <!-- Контент завдань -->
+        <main class="p-6 sm:p-8">
+
+            <!-- ЗАВДАННЯ 1: Тест із вибором однієї правильної відповіді -->
+            <section id="task-1" class="tab-content active">
+                <div class="mb-6">
+                    <span class="inline-block bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-bold mb-2">Тип завдання: Вікторина</span>
+                    <h2 class="text-lg font-bold text-slate-800">Оберіть одну правильну відповідь для кожного твердження</h2>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Питання 1 -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                        <p class="font-bold mb-3">1. Який цінний папір засвідчує право власності на частку в капіталі компанії та дає право на отримання дивідендів?</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 cursor-pointer transition">
+                                <input type="radio" name="q1" value="a" class="mr-3 w-4 h-4 text-blue-600">
+                                <span>Акція</span>
+                            </label>
+                            <label class="flex items-center p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 cursor-pointer transition">
+                                <input type="radio" name="q1" value="b" class="mr-3 w-4 h-4 text-blue-600">
+                                <span>Облігація</span>
+                            </label>
+                            <label class="flex items-center p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 cursor-pointer transition">
+                                <input type="radio" name="q1" value="c" class="mr-3 w-4 h-4 text-blue-600">
+                                <span>Депозитний сертифікат</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Питання 2 -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                        <p class="font-bold mb-3">2. У чому полягає головна перевага привілейованих акцій порівняно зі звичайними?</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 cursor-pointer transition">
+                                <input type="radio" name="q2" value="a" class="mr-3 w-4 h-4 text-blue-600">
+                                <span>Вони дають право голосу на загальних зборах акціонерів</span>
+                            </label>
+                            <label class="flex items-center p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 cursor-pointer transition">
+                                <input type="radio" name="q2" value="b" class="mr-3 w-4 h-4 text-blue-600">
+                                <span>Вони мають обмежений термін погашення (як облігації)</span>
+                            </label>
+                            <label class="flex items-center p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 cursor-pointer transition">
+                                <input type="radio" name="q2" value="c" class="mr-3 w-4 h-4 text-blue-600">
+                                <span>Вони забезпечують фіксований розмір дивідендів та пріоритет при виплаті</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Питання 3 -->
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+                        <p class="font-bold mb-3">3. Хто є емітентом облігацій внутрішньої державної позики (ОВДП)?</p>
+                        <div class="space-y-2">
+                            <label class="flex items-center p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 cursor-pointer transition">
+                                <input type="radio" name="q3" value="a" class="mr-3 w-4 h-4 text-blue-600">
+                                <span>Комерційні банки</span>
+                            </label>
+                            <label class="flex items-center p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 cursor-pointer transition">
+                                <input type="radio" name="q3" value="b" class="mr-3 w-4 h-4 text-blue-600">
+                                <span>Держава (в особі Міністерства фінансів)</span>
+                            </label>
+                            <label class="flex items-center p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-blue-50 cursor-pointer transition">
+                                <input type="radio" name="q3" value="c" class="mr-3 w-4 h-4 text-blue-600">
+                                <span>Приватні акціонерні товариства</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <button onclick="saveTask1()" class="w-full sm:w-auto px-6 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl shadow transition">
+                        Зберегти відповіді та перейти далі
+                    </button>
+                    <div id="feedback-1" class="text-sm font-bold text-slate-600"></div>
+                </div>
+            </section>
+
+            <!-- ЗАВДАННЯ 2: Зіставлення понять (Знайди пару) -->
+            <section id="task-2" class="tab-content">
+                <div class="mb-6">
+                    <span class="inline-block bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-bold mb-2">Тип завдання: Встановлення відповідності</span>
+                    <h2 class="text-lg font-bold text-slate-800">З'єднайте фінансовий термін із його правильним визначенням</h2>
+                    <p class="text-slate-600 mt-1">Натисніть на термін ліворуч, а потім — на визначення праворуч. Усі утворені пари перевіряються лише при фінальному оцінюванні.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                    <!-- Колонка термінів -->
+                    <div class="space-y-3" id="terms-list">
+                        <div class="text-sm font-bold text-slate-500 uppercase tracking-wide mb-2">Терміни</div>
+                        <div data-id="1" onclick="selectTerm(this)" class="match-item p-3.5 rounded-xl border-2 border-slate-200 bg-white font-bold">
+                            Дивіденди
+                        </div>
+                        <div data-id="2" onclick="selectTerm(this)" class="match-item p-3.5 rounded-xl border-2 border-slate-200 bg-white font-bold">
+                            Купонний дохід
+                        </div>
+                        <div data-id="3" onclick="selectTerm(this)" class="match-item p-3.5 rounded-xl border-2 border-slate-200 bg-white font-bold">
+                            Диверсифікація
+                        </div>
+                        <div data-id="4" onclick="selectTerm(this)" class="match-item p-3.5 rounded-xl border-2 border-slate-200 bg-white font-bold">
+                            Емітент
+                        </div>
+                    </div>
+
+                    <!-- Колонка визначень -->
+                    <div class="space-y-3" id="defs-list">
+                        <div class="text-sm font-bold text-slate-500 uppercase tracking-wide mb-2">Визначення</div>
+                        <div data-id="3" onclick="selectDef(this)" class="match-item p-3.5 rounded-xl border-2 border-slate-200 bg-white">
+                            Розподіл капіталу між різними активами з метою зниження інвестиційного ризику.
+                        </div>
+                        <div data-id="4" onclick="selectDef(this)" class="match-item p-3.5 rounded-xl border-2 border-slate-200 bg-white">
+                            Держава або юридична особа, яка випускає цінні папери для залучення коштів.
+                        </div>
+                        <div data-id="1" onclick="selectDef(this)" class="match-item p-3.5 rounded-xl border-2 border-slate-200 bg-white">
+                            Частина чистого прибутку акціонерного товариства, що розподіляється між акціонерами.
+                        </div>
+                        <div data-id="2" onclick="selectDef(this)" class="match-item p-3.5 rounded-xl border-2 border-slate-200 bg-white">
+                            Фіксовані періодичні відсоткові виплати, які отримує власник облігації.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Список створених студентом пар -->
+                <div class="mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="text-sm font-bold text-slate-700 mb-2">Сформовані пари:</div>
+                    <div id="user-pairs-list" class="text-sm text-slate-600 italic">Поки що жодної пари не сформовано.</div>
+                </div>
+
+                <div class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <button onclick="resetTask2()" class="w-full sm:w-auto px-5 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl transition">
+                        Скинути пари
+                    </button>
+                    <button onclick="saveTask2()" class="w-full sm:w-auto px-6 py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl shadow transition">
+                        Зберегти пари та перейти далі
+                    </button>
+                </div>
+                <div id="feedback-2" class="text-sm font-bold mt-2 text-right"></div>
+            </section>
+
+            <!-- ЗАВДАННЯ 3: Практична розрахункова задача -->
+            <section id="task-3" class="tab-content">
+                <div class="mb-6">
+                    <span class="inline-block bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-sm font-bold mb-2">Тип завдання: Практичний розрахунок</span>
+                    <h2 class="text-lg font-bold text-slate-800">Розв'яжіть інвестиційну задачу (3 дії)</h2>
+                </div>
+
+                <div class="p-5 rounded-xl bg-amber-50 border border-amber-200 mb-6">
+                    <p class="font-bold text-amber-900 mb-2">Умова задачі:</p>
+                    <p class="text-slate-800">
+                        Інвестор придбав <strong>10 корпоративних облігацій</strong> номінальною вартістю <strong>1 000 грн</strong> кожна 
+                        терміном на <strong>1 рік</strong>. Річна купонна ставка становить <strong>20% річних</strong>. 
+                        З купонного доходу корпоративних облігацій утримується податок (ПДФО 18% + військовий збір 1,5% = <strong>19,5%</strong>). 
+                        Розрахуйте:
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                        <label for="calc-coupon" class="block font-bold mb-2 text-sm">1. Нарахований купонний дохід (грн):</label>
+                        <input type="number" id="calc-coupon" placeholder="До сплати податку" class="w-full p-2.5 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
+                    </div>
+
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                        <label for="calc-tax" class="block font-bold mb-2 text-sm">2. Сума податку 19,5% (грн):</label>
+                        <input type="number" id="calc-tax" placeholder="Утриманий податок" class="w-full p-2.5 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
+                    </div>
+
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                        <label for="calc-total" class="block font-bold mb-2 text-sm">3. Чистий дохід + номінал (грн):</label>
+                        <input type="number" id="calc-total" placeholder="Усього до отримання" class="w-full p-2.5 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500 bg-white">
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200 pt-5">
+                    <div id="feedback-3" class="text-sm font-bold text-slate-600">Після заповнення всіх завдань натисніть кнопку оцінювання.</div>
+                    <button onclick="finishAll()" class="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold rounded-xl shadow-lg transition">
+                        Завершити та отримати оцінку (12 балів)
+                    </button>
+                </div>
+
+                <!-- Блок підсумкового результату -->
+                <div id="final-congrats" class="hidden mt-8 p-6 rounded-2xl bg-gradient-to-r from-blue-50 to-emerald-50 border-2 border-emerald-300 text-center">
+                    <div class="text-3xl mb-2">🎓</div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">Ваша підсумкова оцінка:</h3>
+                    <div id="final-grade-number" class="text-4xl font-bold text-emerald-700 mb-3">0 / 12 балів</div>
+                    <div id="final-breakdown" class="text-sm text-slate-700 space-y-1 max-w-md mx-auto bg-white/80 p-4 rounded-xl border border-slate-200"></div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Підвал -->
+        <footer class="bg-slate-50 border-t border-slate-200 px-6 py-3 text-center text-xs text-slate-500">
+            Інтерактивний навчальний матеріал • Шрифт: Times New Roman, 12pt
+        </footer>
+    </div>
+
+    <script>
+        // Стан заповнення кожного завдання (для індикатора прогресу)
+        const completed = {
+            1: false,
+            2: false,
+            3: false
+        };
+
+        // Перемикання вкладок
+        function switchTab(tabNum) {
+            for (let i = 1; i <= 3; i++) {
+                const content = document.getElementById(`task-${i}`);
+                const btn = document.getElementById(`tab-btn-${i}`);
+                if (i === tabNum) {
+                    content.classList.add('active');
+                    btn.classList.add('border-blue-600', 'text-blue-700', 'bg-white');
+                    btn.classList.remove('border-transparent', 'text-slate-600');
+                } else {
+                    content.classList.remove('active');
+                    btn.classList.remove('border-blue-600', 'text-blue-700', 'bg-white');
+                    btn.classList.add('border-transparent', 'text-slate-600');
+                }
+            }
+        }
+
+        // Оновлення загального прогресу
+        function updateProgress() {
+            const count = Object.values(completed).filter(Boolean).length;
+            document.getElementById('total-score').textContent = `${count} / 3 виконано`;
+            document.getElementById('progress-bar').style.width = `${(count / 3) * 100}%`;
+
+            for (let i = 1; i <= 3; i++) {
+                const badge = document.getElementById(`badge-${i}`);
+                if (completed[i]) {
+                    badge.textContent = '✓';
+                    badge.classList.remove('bg-slate-200', 'text-slate-600');
+                    badge.classList.add('bg-emerald-500', 'text-white');
+                }
+            }
+        }
+
+        // --- Логіка ЗАВДАННЯ 1 (Тест без розкриття правильних відповідей) ---
+        function saveTask1() {
+            const q1 = document.querySelector('input[name="q1"]:checked');
+            const q2 = document.querySelector('input[name="q2"]:checked');
+            const q3 = document.querySelector('input[name="q3"]:checked');
+            const feedback = document.getElementById('feedback-1');
+
+            if (!q1 || !q2 || !q3) {
+                feedback.textContent = 'Будь ласка, дайте відповідь на всі три питання!';
+                feedback.className = 'text-sm font-bold text-amber-600';
+                return;
+            }
+
+            completed[1] = true;
+            updateProgress();
+            feedback.textContent = 'Відповіді збережено! Переходимо до наступного завдання.';
+            feedback.className = 'text-sm font-bold text-blue-700';
+            setTimeout(() => switchTab(2), 600);
+        }
+
+        // --- Логіка ЗАВДАННЯ 2 (Зіставлення без миттєвої перевірки) ---
+        let selectedTermEl = null;
+        let userPairs = {}; // { termId: { defId, termText, defShort } }
+
+        function selectTerm(el) {
+            if (el.classList.contains('matched')) return;
+            document.querySelectorAll('#terms-list .match-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            el.classList.add('selected');
+            selectedTermEl = el;
+        }
+
+        function selectDef(el) {
+            if (el.classList.contains('matched') || !selectedTermEl) return;
+
+            const termId = selectedTermEl.getAttribute('data-id');
+            const defId = el.getAttribute('data-id');
+            const termText = selectedTermEl.textContent.trim();
+            const defShort = el.textContent.trim().substring(0, 38) + '...';
+
+            userPairs[termId] = { defId, termText, defShort };
+
+            // Візуально позначаємо як "обрано в пару" (нейтральний синій)
+            selectedTermEl.classList.remove('selected');
+            selectedTermEl.classList.add('matched');
+            selectedTermEl.style.backgroundColor = '#e0f2fe';
+            selectedTermEl.style.borderColor = '#0284c7';
+            selectedTermEl.style.color = '#0369a1';
+
+            el.classList.add('matched');
+            el.style.backgroundColor = '#e0f2fe';
+            el.style.borderColor = '#0284c7';
+            el.style.color = '#0369a1';
+
+            selectedTermEl = null;
+            renderUserPairs();
+        }
+
+        function renderUserPairs() {
+            const container = document.getElementById('user-pairs-list');
+            const keys = Object.keys(userPairs);
+            if (keys.length === 0) {
+                container.innerHTML = '<span class="italic text-slate-500">Поки що жодної пари не сформовано.</span>';
+                return;
+            }
+            container.innerHTML = keys.map(k =>
+                `<div class="py-1 border-b border-slate-200 last:border-0"><strong>${userPairs[k].termText}</strong> → ${userPairs[k].defShort}</div>`
+            ).join('');
+        }
+
+        function saveTask2() {
+            const feedback = document.getElementById('feedback-2');
+            if (Object.keys(userPairs).length < 4) {
+                feedback.textContent = 'Будь ласка, з\'єднайте всі 4 пари перед переходом!';
+                feedback.className = 'text-sm font-bold text-amber-600';
+                return;
+            }
+            completed[2] = true;
+            updateProgress();
+            feedback.textContent = 'Пари збережено! Переходимо до практичної задачі.';
+            feedback.className = 'text-sm font-bold text-purple-700';
+            setTimeout(() => switchTab(3), 600);
+        }
+
+        function resetTask2() {
+            userPairs = {};
+            selectedTermEl = null;
+            completed[2] = false;
+            document.querySelectorAll('.match-item').forEach(item => {
+                item.classList.remove('selected', 'matched', 'wrong');
+                item.style.backgroundColor = '';
+                item.style.borderColor = '';
+                item.style.color = '';
+            });
+            document.getElementById('feedback-2').textContent = '';
+            renderUserPairs();
+            const badge = document.getElementById('badge-2');
+            badge.textContent = '○';
+            badge.classList.remove('bg-emerald-500', 'text-white');
+            badge.classList.add('bg-slate-200', 'text-slate-600');
+            updateProgress();
+        }
+
+        // --- ФІНАЛЬНЕ ОЦІНЮВАННЯ (12-бальна шкала) ---
+        function finishAll() {
+            // 1. Оцінка за Тест (макс 3 бали: по 1 балу за кожне питання)
+            const testAnswers = { q1: 'a', q2: 'c', q3: 'b' };
+            let testScore = 0;
+            for (const [q, correctVal] of Object.entries(testAnswers)) {
+                const selected = document.querySelector(`input[name="${q}"]:checked`);
+                if (selected && selected.value === correctVal) {
+                    testScore++;
+                }
+            }
+
+            // 2. Оцінка за Знайди пару (макс 4 бали: по 1 балу за пару)
+            let pairScore = 0;
+            for (const [termId, obj] of Object.entries(userPairs)) {
+                if (termId === obj.defId) {
+                    pairScore++;
+                }
+            }
+
+            // 3. Оцінка за Практичну задачу (макс 5 балів)
+            // 10 * 1000 = 10000 грн; Купон 20% = 2000 грн (1.5 б.); Податок 19.5% = 390 грн (1.5 б.); Всього = 11610 грн (2 б.)
+            const couponVal = parseFloat(document.getElementById('calc-coupon').value);
+            const taxVal = parseFloat(document.getElementById('calc-tax').value);
+            const totalVal = parseFloat(document.getElementById('calc-total').value);
+
+            let calcScore = 0;
+            if (couponVal === 2000) calcScore += 1.5;
+            if (taxVal === 390) calcScore += 1.5;
+            if (totalVal === 11610) calcScore += 2;
+
+            completed[3] = true;
+            updateProgress();
+
+            const totalGrade = Math.round(testScore + pairScore + calcScore);
+
+            document.getElementById('final-grade-number').textContent = `${totalGrade} / 12 балів`;
+            document.getElementById('final-breakdown').innerHTML = `
+                <div><strong>1. Тестовий контроль:</strong> ${testScore} / 3 бали</div>
+                <div><strong>2. Встановлення відповідності:</strong> ${pairScore} / 4 бали</div>
+                <div><strong>3. Практична задача:</strong> ${calcScore} / 5 балів</div>
+            `;
+            document.getElementById('final-congrats').classList.remove('hidden');
+            document.getElementById('feedback-3').textContent = 'Роботу завершено та оцінено!';
+            document.getElementById('feedback-3').className = 'text-sm font-bold text-emerald-700';
+        }
+    </script>
+</body>
+</html>
